@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ImSAFER 分析支援 v1.0</title>
+<title>ImSAFER 分析支援 v1.1</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1e293b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -214,6 +214,37 @@ body.confirm .card .cchk{display:inline-flex!important}
 .clist li.cur{border-color:#1976d2;background:#e3f2fd}
 .clist li .m{color:var(--muted);font-size:.85em}
 
+/* ===== v1.1 ===== */
+.menu{position:relative;display:inline-block}
+.menu-list{position:absolute;top:calc(100% + 4px);left:0;z-index:60;background:#fff;color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:4px;min-width:210px}
+.menu-list button{display:block;width:100%;text-align:left;border:none;background:transparent;color:var(--text);padding:7px 10px;border-radius:6px;white-space:nowrap}
+.menu-list button:hover{background:#eef4fb}
+.menu-list .mh{font-size:.78em;color:var(--muted);padding:6px 10px 2px}
+.menu-list hr{border:none;border-top:1px solid var(--line);margin:4px 2px}
+header .menu-list button{background:transparent;color:var(--text);border:none}
+header .menu-list button:hover{background:#eef4fb}
+nav button .done{color:#2e7d32;font-weight:700;margin-left:3px}
+nav button.active .done{color:#c8f7c5}
+nav .next{margin-left:8px;background:#fff;border-color:var(--accent);color:var(--accent);font-weight:600}
+nav .next:hover{background:#e3f2fd}
+/* 付箋の札は普段は隠し、マウスを乗せたとき・確認モード中だけ出す（推測・不明は常に出す） */
+.card .ctags button{visibility:hidden}
+.card .ctags button.on:not(.src){visibility:visible}
+.card:hover .ctags button,.card:focus-within .ctags button,body.confirm .card .ctags button{visibility:visible}
+@media (hover:none){.card .ctags button{visibility:visible}}
+/* ⑤ の選択欄が狭くて読めない問題 */
+table.dt td select{min-width:3.6em}
+table.dt td select.dec{min-width:5.6em}
+/* 最初の画面 */
+.start-grid .sub{display:block;font-size:.78em;font-weight:400;opacity:.85;margin-top:2px}
+.start-try{margin-top:14px;padding:10px 12px;background:#f0f7ff;border:1px solid #cfe3fb;border-radius:10px}
+.start-try h4{margin:0 0 6px}
+.start-try button{display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px}
+/* QuickSAFER の目次バー */
+.qnav{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:rgba(238,241,245,.96);padding:6px 4px 8px;margin:0 auto 8px;max-width:1100px;border-bottom:1px solid var(--line)}
+.qnav span{font-size:.85em;color:var(--muted);margin-right:2px}
+.qnav button{border-radius:16px;padding:3px 11px;font-size:.88em}
+
 /* ================= スマホ用 ================= */
 html{-webkit-text-size-adjust:100%}
 @media (max-width:760px){
@@ -305,12 +336,21 @@ html{-webkit-text-size-adjust:100%}
 </head>
 <body>
 <header>
-  <h1>ImSAFER 分析支援 <small style="font-weight:400;opacity:.8">v1.0</small></h1>
+  <h1>ImSAFER 分析支援 <small style="font-weight:400;opacity:.8">v1.1</small></h1>
   <span class="file"><span id="fileName">新しい事例</span><span id="dirty" class="dirty" hidden>● 未保存</span></span>
-  <button id="btnNew">新規</button>
-  <button id="btnOpen">開く</button>
+  <div class="menu" id="fileMenu">
+    <button id="btnFile" title="新規作成・開く・名前を付けて保存・練習事例">ファイル ▾</button>
+    <div class="menu-list" id="fileMenuList" hidden>
+      <button id="btnNew">新規作成…</button>
+      <button id="btnOpen">開く…</button>
+      <button id="btnSaveAs">名前を付けて保存…</button>
+      <hr>
+      <div class="mh">練習事例（架空）をひらく</div>
+      <button id="btnSample0">練習事例 1</button>
+      <button id="btnSample1">練習事例 2</button>
+    </div>
+  </div>
   <button id="btnSave" title="Ctrl+S">保存</button>
-  <button id="btnSaveAs">名前を付けて保存</button>
   <button id="btnUndo" title="Ctrl+Z">↶ 元に戻す</button>
   <button id="btnRedo" title="Ctrl+Y">↷ やり直す</button>
   <button id="btnBig" title="プロジェクター向けに文字を大きくします">大きな文字</button>
@@ -352,6 +392,16 @@ function bindText(el,setter,onCommit){el.addEventListener('focus',()=>{if(!ui.fi
 function txt(get,set,props={},onCommit){const el=h('input',{type:'text',class:'full',value:get()||'',...props});return bindText(el,set,onCommit);}
 function ta(get,set,props={},onCommit){const el=h('textarea',{class:'full',rows:1,value:get()||'',...props});bindText(el,set,onCommit);el.addEventListener('input',autoGrow);el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();el.blur();}});requestAnimationFrame(()=>autoGrow({target:el}));return el;}
 function sel(get,set,options,props={}){const el=h('select',{...props},...options.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o||'－'];return h('option',{value:v},l);}));el.value=get()??'';el.addEventListener('change',()=>mutate(()=>set(el.value)));return el;}
+function menuBtn(label,items,title){
+  const wrap=h('div',{class:'menu'});const list=h('div',{class:'menu-list',hidden:true});
+  for(const [text,fn,tip] of items)list.append(h('button',{type:'button',title:tip||'',onclick:e=>{e.stopPropagation();list.hidden=true;flushEdits();fn();}},text));
+  const b=h('button',{type:'button',title:title||'',onclick:e=>{e.stopPropagation();const open=list.hidden;closeMenus();list.hidden=!open;}},label);
+  b.addEventListener('mousedown',e=>e.preventDefault());
+  wrap.append(b,list);return wrap;
+}
+function closeMenus(){document.querySelectorAll('.menu-list').forEach(m=>{m.hidden=true;});}
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('.menu'))closeMenus();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus();});
 const FONT_FAMILY='"Yu Gothic UI","Meiryo UI",Meiryo,"Hiragino Sans",sans-serif';
 const _mc=document.createElement('canvas').getContext('2d');
 function wrapText(text,maxW,font){_mc.font=font;const lines=[];for(const para of String(text??'').split('\n')){let line='';for(const ch of para){const t=line+ch;if(_mc.measureText(t).width>maxW&&line){lines.push(line);line=ch;}else line=t;}lines.push(line);}return lines.length?lines:[''];}
@@ -375,8 +425,8 @@ const RATINGS=[['',''],['◎','◎'],['○','○'],['△','△']];
 const DECISIONS=[['','未定'],['採用','採用'],['保留','保留'],['不採用','不採用']];
 const STATUSES=[['未着手','未着手'],['実施中','実施中'],['完了','完了']];
 const P_CATS=['経験・勤務状況','持っていた情報','持っていなかった情報','思い・意図','過去の行動・記憶','身体・心理状態','その他'];
-const STEPS_IM=[{id:'basic',label:'基本情報'},{id:'s1',label:'① 時系列事象関連図'},{id:'s2',label:'② 問題点の抽出'},{id:'s3',label:'③ 背後要因の探索'},{id:'s4',label:'④ 対策案の列挙'},{id:'s5',label:'⑤ 対策の決定'},{id:'s6',label:'⑥ 実施計画'},{id:'s7',label:'⑦ 評価'},{id:'out',label:'出力'}];
-const STEPS_Q=[{id:'quick',label:'QuickSAFER 分析シート'},{id:'out',label:'出力'}];
+const STEPS_IM=[{id:'basic',label:'基本情報',full:'基本情報'},{id:'s1',label:'① 時系列',full:'手順1　時系列事象関連図の作成'},{id:'s2',label:'② 問題点',full:'手順2　問題点の抽出'},{id:'s3',label:'③ 背後要因',full:'手順3　背後要因の探索'},{id:'s4',label:'④ 対策案',full:'手順4　考えられる対策案の列挙'},{id:'s5',label:'⑤ 決定',full:'手順5　実施する対策の決定'},{id:'s6',label:'⑥ 実施',full:'手順6　実施計画'},{id:'s7',label:'⑦ 評価',full:'手順7　実施した対策の評価'},{id:'out',label:'出力',full:'印刷・PDF・Excel 書き出し'}];
+const STEPS_Q=[{id:'quick',label:'QuickSAFER 分析シート',full:'QuickSAFER 分析シート'},{id:'out',label:'出力',full:'印刷・PDF・Excel 書き出し'}];
 const stepsForMode=()=>S.mode==='QuickSAFER'?STEPS_Q:STEPS_IM;
 const PAPERS={A4:{w:210,h:297},A3:{w:297,h:420}};
 
@@ -481,10 +531,24 @@ function renderShell(){
   $('#btnUndo').disabled=!history.past.length;$('#btnRedo').disabled=!history.future.length;
   $('#btnBig').classList.toggle('active',document.body.classList.contains('big'));
   const nav=$('#nav');nav.innerHTML='';
-  for(const s of stepsForMode()){nav.append(btn(s.label,()=>go(s.id),{class:ui.step===s.id?'active':'',disabled:!!s.disabled,title:s.title||''}));}
-  nav.append(h('span',{class:'mode'},`モード：${S.mode}`+(ui.password?'　🔒 パスワード保護':'')));
+  const steps=stepsForMode();
+  for(const s of steps){const b=btn(s.label,()=>go(s.id),{class:ui.step===s.id?'active':'',disabled:!!s.disabled,title:(s.full||s.label)+(stepDone(s.id)?'（入力済み）':'')});if(stepDone(s.id))b.append(h('span',{class:'done'},'✓'));nav.append(b);}
+  nav.append(h('span',{class:'mode'},`${S.mode}`+(ui.password?'　🔒':'')));
+  const idx=steps.findIndex(x=>x.id===ui.step);const nx=steps[idx+1];
+  if(nx)nav.append(btn('次へ ▶',()=>go(nx.id),{class:'next',title:'次の手順：'+(nx.full||nx.label)}));
   document.title=`${ui.fileName||'新しい事例'}${ui.dirty?' *':''} - ImSAFER 分析支援`;
 }
+function stepDone(id){try{
+  if(id==='basic')return !!(S.caseNo||S.summary);
+  if(id==='s1')return S.events.some(e=>e.text);
+  if(id==='s2')return !!finalEvent();
+  if(id==='s3')return S.factors.filter(f=>f.parentId&&f.type!=='cushion').length>0;
+  if(id==='s4')return (S.measures||[]).some(m=>m.text);
+  if(id==='s5')return (S.measures||[]).some(m=>m.decision);
+  if(id==='s6')return (S.measures||[]).some(m=>m.decision==='採用'&&(m.owner||m.due));
+  if(id==='s7')return (S.measures||[]).some(m=>m.decision==='採用'&&m.reviewDate);
+  if(id==='quick')return !!(S.quick&&S.quick.action);
+  return false;}catch(e){return false;}}
 function scrollKey(){return ui.step==='s1'||ui.step==='s2'?'tl':ui.step;}
 function render(){
   renderShell();const main=$('#main');
@@ -534,12 +598,14 @@ function renderTimeline(step){
     h('span',{class:'sep'}),
     btn('＋ 登場人物',()=>openPersonModal()),
     list?btn('＋ 出来事を追加',()=>addListEvent(null),{}):btn('＋ 行を追加',()=>mutate(()=>{S.rows.push({id:uid(),time:''});})),
-    btn('時刻順に並べ替え',sortRowsByTime,{title:'「7:20」「前日 18:30」「9/10 7:20」などを解釈して行を時刻順に並べます（元に戻せます）'}),
-    btn('事前入力（一括流し込み）',openPreloadModal),
-    btn('Excel 入力シートから取り込む',importInputSheet,{title:'ImSAFER 入力シート（.xlsm / .xlsx）を読み込んで時系列事象関連図を作ります'}),
+    menuBtn('取り込み・整理 ▾',[
+      ['時刻順に並べ替え',sortRowsByTime,'「7:20」「前日 18:30」「9/10 7:20」などを解釈して行を時刻順に並べます（元に戻せます）'],
+      ['事前入力（文字を一括で流し込む）',openPreloadModal,'「時刻 | 登場人物 | 内容」の行を貼り付けて付箋を作ります'],
+      ['Excel 入力シートから取り込む',importInputSheet,'ImSAFER 入力シート（.xlsm / .xlsx）を読み込んで時系列事象関連図を作ります'],
+    ],'時刻順の並べ替え、文字や Excel からの取り込み'),
     h('span',{class:'sep'}),
     list?null:btn('－',()=>{ui.tlZoom=Math.max(.5,ui.tlZoom-.1);render();},{title:'縮小'}),list?null:h('span',{},Math.round(ui.tlZoom*100)+'%'),list?null:btn('＋',()=>{ui.tlZoom=Math.min(2,ui.tlZoom+.1);render();},{title:'拡大'}),list?null:btn('100%',()=>{ui.tlZoom=1;render();}),
-    h('span',{class:'hint'},list?'Enter＝次の出来事へ／Shift+Enter＝改行。時刻の「⏱」で日付・時刻を組み立てられます。':step===1?(ui.confirmMode?'報告書・ヒアリング由来の付箋を1枚ずつ確認し、✓ を付けます。修正が必要なものは「要修正」に。':'セルをクリックして付箋を追加。Enter＝下の行へ／Tab＝右の列へ／Shift+Enter＝改行／Esc＝取消。付箋はドラッグで移動。'):'付箋の「×」で問題点に番号を付け、右の一覧で最終事象（患者への影響が最大の問題点）に ★ を指定します。'));
+    h('span',{class:'hint'},list?'Enter＝次の出来事へ／Shift+Enter＝改行。時刻の「⏱」で日付・時刻を組み立てられます。':step===1?(ui.confirmMode?'報告書・ヒアリング由来の付箋を1枚ずつ確認し、✓ を付けます。修正が必要なものは「要修正」に。':'空いているマスをクリックで付箋を追加（Enter＝下へ／Tab＝右へ）。付箋はドラッグで移動。'):'付箋の「×」で問題点に番号を付け、右の一覧で最終事象（患者への影響が最大の問題点）に ★ を指定します。'));
   const scroll=h('div',{class:'scroll'});
   if(list){scroll.append(buildListEditor());}
   else{const table=buildTimelineTable();scroll.append(h('div',{class:'tl-zoom',style:`zoom:${ui.tlZoom}`},table));}
@@ -722,9 +788,9 @@ function cardEl(ev){
     btn(ev.source,()=>mutate(()=>{ev.source=SOURCES[(SOURCES.indexOf(ev.source)+1)%SOURCES.length];}),{class:ev.source==='会議'?'':'on src',title:'出所（クリックで切替：会議→報告書→ヒアリング）'})));
   return c;
 }
-function createCard(rowId,personId,snap){ui.editSnapshot=snap||snapshot();const ev={id:uid(),rowId,personId,text:'',certainty:'事実',source:'会議',problemNo:null,isFinal:false,checked:false,flag:''};S.events.push(ev);ui.editing=ev.id;ui.editingIsNew=true;ui.dirty=true;scheduleDraft();render();}
+function createCard(rowId,personId,snap){ui.editSnapshot=snap||snapshot();const ev={id:uid(),rowId,personId,text:'',certainty:'事実',source:'会議',problemNo:null,isFinal:false,checked:false,flag:''};S.events.push(ev);ui.editing=ev.id;ui.editingIsNew=true;ui.prevDirty=ui.dirty;ui.dirty=true;scheduleDraft();render();}
 function startCardEdit(id){ui.editSnapshot=snapshot();ui.editing=id;ui.editingIsNew=false;render();}
-function cancelCardEdit(){if(ui.editingIsNew&&ui.editSnapshot)S=JSON.parse(ui.editSnapshot);ui.editing=null;ui.editingIsNew=false;ui.editSnapshot=null;render();}
+function cancelCardEdit(){if(ui.editingIsNew&&ui.editSnapshot){S=JSON.parse(ui.editSnapshot);ui.dirty=!!ui.prevDirty;}ui.editing=null;ui.editingIsNew=false;ui.editSnapshot=null;render();}
 function commitCardEdit(id,text,next){
   if(ui.editing!==id)return;
   const ev=byEv(id);const snap=ui.editSnapshot;const isNew=ui.editingIsNew;
@@ -732,7 +798,7 @@ function commitCardEdit(id,text,next){
   const trimmed=(text||'').trim();
   if(!ev){render();return;}
   if(!trimmed){
-    if(isNew){S=JSON.parse(snap);render();return;}
+    if(isNew){S=JSON.parse(snap);ui.dirty=!!ui.prevDirty;render();return;}
     pushHistory(snap);S.events=S.events.filter(e=>e.id!==id);renumberProblems();afterChangeLight(id);return;
   }
   const changed=trimmed!==ev.text;
@@ -904,19 +970,19 @@ function addFactor(parentId,init={},{edit=true}={}){
   if(parent.type==='action'||parent.type==='judge'){let c=children(parent.id).find(k=>k.type==='cushion');if(!c){c={id:uid(),parentId:parent.id,type:'cushion',text:cushionText(parent),pmshell:null,actionable:false,otherActor:false,eventId:null,personId:parent.personId||null};S.factors.push(c);}realParent=c;}
   const n={id:uid(),parentId:realParent.id,type:init.type||'state',text:init.text||'',pmshell:init.pmshell||null,actionable:false,otherActor:false,eventId:init.eventId||null,personId:init.personId||null};
   S.factors.push(n);ui.selectedNode=n.id;ui.pendingReveal=n.id;
-  if(edit&&!n.text){ui.editSnapshot=snap;ui.editingNode=n.id;ui.editingNodeIsNew=true;ui.dirty=true;scheduleDraft();redrawTree();}
+  if(edit&&!n.text){ui.editSnapshot=snap;ui.editingNode=n.id;ui.editingNodeIsNew=true;ui.prevDirty=ui.dirty;ui.dirty=true;scheduleDraft();redrawTree();}
   else{pushHistory(snap);afterChange();}
   return n;
 }
 function addSibling(id){const n=byF(id);if(!n||!n.parentId)return;if(n.type==='cushion'){alertDlg('「正しいと判断した」と並列の要因は追加できません。行動・判断の要因はこのノードの下に置きます。');return;}const p=byF(n.parentId);addFactor(p.type==='cushion'?p.id:p.id);}
 function startNodeEdit(id){const n=byF(id);if(!n)return;ui.editSnapshot=snapshot();ui.editingNode=id;ui.editingNodeIsNew=false;ui.selectedNode=id;redrawTree();}
-function cancelNodeEdit(){if(ui.editingNodeIsNew&&ui.editSnapshot){S=JSON.parse(ui.editSnapshot);ui.selectedNode=null;}ui.editingNode=null;ui.editingNodeIsNew=false;ui.editSnapshot=null;redrawTree();}
+function cancelNodeEdit(){if(ui.editingNodeIsNew&&ui.editSnapshot){S=JSON.parse(ui.editSnapshot);ui.selectedNode=null;ui.dirty=!!ui.prevDirty;}ui.editingNode=null;ui.editingNodeIsNew=false;ui.editSnapshot=null;redrawTree();}
 function commitNodeEdit(text){
   const id=ui.editingNode;if(!id)return;const n=byF(id);const snap=ui.editSnapshot,isNew=ui.editingNodeIsNew;
   ui.editingNode=null;ui.editingNodeIsNew=false;ui.editSnapshot=null;
   const trimmed=(text||'').trim();
   if(!n){redrawTree();return;}
-  if(isNew&&!trimmed){S=JSON.parse(snap);ui.selectedNode=null;redrawTree();return;}
+  if(isNew&&!trimmed){S=JSON.parse(snap);ui.selectedNode=null;ui.dirty=!!ui.prevDirty;redrawTree();return;}
   if(trimmed!==n.text||isNew){pushHistory(snap);n.text=trimmed;ui.dirty=true;S.updatedAt=new Date().toISOString();scheduleDraft();}
   redrawTree();
 }
@@ -1023,7 +1089,7 @@ function renderS5(){
     for(const m of measureOrder()){const g=guideInfo(m.guide);
       tbl.append(h('tr',{class:'dec-'+(m.decision||'none')},h('td',{class:'ro',style:'min-width:220px'},m.text||'（未入力）'),h('td',{class:'ro',style:'min-width:160px'},m.factorId?factorLabel(m.factorId):'－'),h('td',{class:'ro'},g?`${g.no}. ${g.label}`:'未分類',h('div',{class:'note'},stepLabel(m.guide))),
         h('td',{},ratingSel(()=>m.eval.effect,v=>{m.eval.effect=v;})),h('td',{},ratingSel(()=>m.eval.feas,v=>{m.eval.feas=v;})),h('td',{},ratingSel(()=>m.eval.cost,v=>{m.eval.cost=v;})),h('td',{},ratingSel(()=>m.eval.side,v=>{m.eval.side=v;})),
-        h('td',{},sel(()=>m.decision,v=>{m.decision=v;},DECISIONS)),h('td',{style:'min-width:160px'},txt(()=>m.note,v=>{m.note=v;}))));}
+        h('td',{},sel(()=>m.decision,v=>{m.decision=v;},DECISIONS,{class:'dec'})),h('td',{style:'min-width:160px'},txt(()=>m.note,v=>{m.note=v;}))));}
     scroll.append(tbl);
     if(adopted&&!S.measures.some(m=>m.decision==='採用'&&m.guide&&m.guide<=4))scroll.append(h('div',{class:'warnbox'},'採用した対策に GUIDE 1〜4（システム・環境を変える対策）が含まれていません。短期の対策と、仕組みを変える中長期の対策を組み合わせることを検討してください。'));
   }
@@ -1130,9 +1196,14 @@ function renderQuick(){
   const dsec=h('div',{class:'qsec'},h('h2',{},h('span',{class:'qn'},'⑤〜⑦'),'決定・実施・評価'));
   if(!S.measures.length)dsec.append(h('p',{class:'note'},'④で対策を挙げると、ここで採否・担当・期限・評価を記入できます。'));
   else{const tbl=h('table',{class:'dt'},h('tr',{},h('th',{},'対策'),h('th',{},'GUIDE'),h('th',{},'採否'),h('th',{},'担当'),h('th',{},'期限'),h('th',{},'実施確認日'),h('th',{},'状況'),h('th',{},'評価日'),h('th',{},'効果'),h('th',{},'評価・次の対応')));
-    for(const m of measureOrder()){const g=guideInfo(m.guide);tbl.append(h('tr',{class:'dec-'+(m.decision||'none')},h('td',{class:'ro',style:'min-width:200px'},m.text||'（未入力）'),h('td',{class:'ro'},g?`${g.no}. ${g.label}`:'－'),h('td',{},sel(()=>m.decision,v=>{m.decision=v;},DECISIONS)),h('td',{style:'min-width:110px'},txt(()=>m.owner,v=>{m.owner=v;})),h('td',{},txt(()=>m.due,v=>{m.due=v;},{type:'date'})),h('td',{},txt(()=>m.done,v=>{m.done=v;},{type:'date'})),h('td',{},sel(()=>m.status,v=>{m.status=v;},STATUSES)),h('td',{},txt(()=>m.reviewDate,v=>{m.reviewDate=v;},{type:'date'})),h('td',{},ratingSel(()=>m.effectResult,v=>{m.effectResult=v;},'◎再発なし・改善 ○一部改善 △効果なし')),h('td',{style:'min-width:180px'},ta(()=>m.next,v=>{m.next=v;}))));}
+    for(const m of measureOrder()){const g=guideInfo(m.guide);tbl.append(h('tr',{class:'dec-'+(m.decision||'none')},h('td',{class:'ro',style:'min-width:200px'},m.text||'（未入力）'),h('td',{class:'ro'},g?`${g.no}. ${g.label}`:'－'),h('td',{},sel(()=>m.decision,v=>{m.decision=v;},DECISIONS,{class:'dec'})),h('td',{style:'min-width:110px'},txt(()=>m.owner,v=>{m.owner=v;})),h('td',{},txt(()=>m.due,v=>{m.due=v;},{type:'date'})),h('td',{},txt(()=>m.done,v=>{m.done=v;},{type:'date'})),h('td',{},sel(()=>m.status,v=>{m.status=v;},STATUSES)),h('td',{},txt(()=>m.reviewDate,v=>{m.reviewDate=v;},{type:'date'})),h('td',{},ratingSel(()=>m.effectResult,v=>{m.effectResult=v;},'◎再発なし・改善 ○一部改善 △効果なし')),h('td',{style:'min-width:180px'},ta(()=>m.next,v=>{m.next=v;}))));}
     dsec.append(tbl);}
   scroll.append(dsec);
+  const QN=['基本情報','出来事の流れ','① 対象行為','② P-E表','③ 背後要因','④ 対策','⑤〜⑦ 決定・評価'];
+  const qn=h('div',{class:'qnav'},h('span',{},'移動：'));
+  [...scroll.querySelectorAll('.qsec')].forEach((sec,i)=>{const t=sec.querySelector('h2');const full=t?t.textContent.trim():'';
+    qn.append(btn(QN[i]||full.slice(0,10),()=>sec.scrollIntoView({behavior:'smooth',block:'start'}),{title:full}));});
+  scroll.prepend(qn);
   view.append(scroll);main.append(view);
 }
 function renderQuickTreeSide(side){
@@ -1277,7 +1348,7 @@ function buildReportPage(){
   const fs=S.factors.filter(f=>f.parentId&&f.type!=='cushion');
   if(fs.length){const groups=[...PMSHELL.map(p=>({key:p.key,label:p.label})),{key:null,label:'（P-mSHELL 未分類）'}];const rows=[];for(const g of groups){const items=fs.filter(f=>(f.pmshell||null)===g.key);if(!items.length)continue;items.forEach((f,i)=>rows.push(h('tr',{},i===0?h('th',{rowSpan:items.length},g.label):null,h('td',{},f.text),h('td',{},TYPE_OPTIONS.find(t=>t[0]===f.type)?.[1]||''),h('td',{},[f.actionable?'✓ 院内で対策できる':'',f.otherActor?'別の当事者の行動':''].filter(Boolean).join('／')))));}
     page.append(h('h2',{},'背後要因一覧（手順3・P-mSHELL 別）'),h('table',{},h('tr',{},h('th',{},'P-mSHELL'),h('th',{},'背後要因'),h('th',{},'種別'),h('th',{},'備考')),...rows));}
-  page.append(h('p',{style:'font-size:8pt;color:#666;margin-top:6mm'},`出力：${fmtDate(new Date().toISOString())}　ImSAFER 分析支援 v1.0`));
+  page.append(h('p',{style:'font-size:8pt;color:#666;margin-top:6mm'},`出力：${fmtDate(new Date().toISOString())}　ImSAFER 分析支援 v1.1`));
   return page;
 }
 function addDiagramPages(container,svg,opts,title){
@@ -1315,7 +1386,7 @@ function pmName(key){const p=PMSHELL.find(x=>x.key===key);return p?p.label:'';}
 function typeName(t){return t==='action'?'行動':t==='judge'?'判断':t==='cushion'?'正しいと判断した':'状態・状況';}
 function depthOf(f){let d=0,cur=f;while(cur&&cur.parentId){cur=byF(cur.parentId);if(cur&&cur.type!=='cushion')d++;}return d;}
 function levelText(){const lv=LEVELS.find(l=>l[0]===S.level);return lv&&lv[0]?lv[1]:'';}
-function footer(){return h('p',{style:'font-size:8pt;color:#666;margin-top:6mm'},`出力：${fmtDate(new Date().toISOString())}　ImSAFER 分析支援 v1.0`);}
+function footer(){return h('p',{style:'font-size:8pt;color:#666;margin-top:6mm'},`出力：${fmtDate(new Date().toISOString())}　ImSAFER 分析支援 v1.1`);}
 function buildSummaryPage(){
   const fin=finalEvent();const facs=analysisFactors();const act=facs.filter(f=>f.actionable);const ad=adoptedMeasures();
   const page=h('div',{class:'page page-report rep'});
@@ -1429,7 +1500,7 @@ async function exportExcel({images=true}={}){
 
 /* ========== help / start ========== */
 function showHelp(){openModal({title:'使い方',width:'620px',body:`
-<h4 style="margin:4px 0">全体</h4><ul><li><kbd>Ctrl</kbd>+<kbd>S</kbd> 保存　<kbd>Ctrl</kbd>+<kbd>Z</kbd> 元に戻す　<kbd>Ctrl</kbd>+<kbd>Y</kbd> やり直す</li><li>編集中の内容は数秒ごとにブラウザ内へ下書き保存されます（次回起動時に復元できます）。正式な保存は「保存」でファイルに書き出してください。</li></ul>
+<h4 style="margin:4px 0">全体</h4><ul><li>上の手順タブを左から順に進めます。入力が済んだ手順には ✓ が付き、右端の「次へ ▶」で次の手順に進めます</li><li>新規作成・開く・名前を付けて保存・練習事例は「ファイル ▾」にあります</li><li><kbd>Ctrl</kbd>+<kbd>S</kbd> 保存　<kbd>Ctrl</kbd>+<kbd>Z</kbd> 元に戻す　<kbd>Ctrl</kbd>+<kbd>Y</kbd> やり直す</li><li>編集中の内容は数秒ごとにブラウザ内へ下書き保存されます（次回起動時に復元できます）。正式な保存は「保存」でファイルに書き出してください。</li></ul>
 <h4 style="margin:10px 0 4px">① 時系列事象関連図</h4><ul><li>セルをクリックで付箋を追加。<kbd>Enter</kbd> 下の行へ／<kbd>Tab</kbd> 右の列へ／<kbd>Shift</kbd>+<kbd>Enter</kbd> 改行／<kbd>Esc</kbd> 取消</li><li>付箋はドラッグで別のセルへ移動。付箋下のタグをクリックで「確度（事実・推測・不明）」「出所（会議・報告書・ヒアリング）」を切替</li><li>列の見出し右端をドラッグで幅を変更。行の「⊕」で下に行を挿入</li></ul>
 <h4 style="margin:10px 0 4px">① 一覧入力・並べ替え・確認モード</h4><ul><li>「一覧入力」：Excel 風の表で上から順に入力。<kbd>Enter</kbd> で次の出来事を追加。時刻の「⏱」で表現（前日など）・日付・時刻を組み立て</li><li>「時刻順に並べ替え」：「7:20」「前日 18:30」「9/10 7:20」などを解釈して行を並べ替え（元に戻せます）</li><li>「確認モード」：会議で報告書・ヒアリング由来の付箋を1枚ずつ確認して ✓。直すものは「要修正」</li></ul>
 <h4 style="margin:10px 0 4px">② 問題点の抽出</h4><ul><li>付箋にマウスを乗せて「×」で問題点に番号を付与。右の一覧で最終事象に ★</li></ul>
@@ -1440,11 +1511,33 @@ function showHelp(){openModal({title:'使い方',width:'620px',body:`
 async function showStart(){
   const d=readDraft();const recent=('showOpenFilePicker' in window)?((await kvGet('recent'))||[]):[];
   const body=h('div',{});
-  body.append(h('div',{class:'start-grid'},h('button',{class:'primary',onclick:()=>{m.close();loadCase(newCase('ImSAFER'));}},'新規作成（ImSAFER）'),h('button',{onclick:()=>{m.close();loadCase(newCase('QuickSAFER'));}},'新規作成（QuickSAFER）'),h('button',{onclick:()=>{m.close();openFile();}},'ファイルを開く'),h('button',{onclick:()=>{m.close();importInputSheet();}},'Excel 入力シートから作成'),d?h('button',{onclick:()=>{m.close();restoreDraft();}},`下書きを復元\n（${fmtDate(d.savedAt)}${d.caseNo?' / '+d.caseNo:''}）`):h('button',{disabled:true},'下書きなし')));
+  const big=(t,sub,props)=>h('button',props,t,h('span',{class:'sub'},sub));
+  const grid=h('div',{class:'start-grid'},
+    big('新規作成：ImSAFER','多職種で、手順1〜7をすべて行う',{class:'primary',onclick:()=>{m.close();loadCase(newCase('ImSAFER'));}}),
+    big('新規作成：QuickSAFER','部署で、1つの行動に絞って短時間で',{onclick:()=>{m.close();loadCase(newCase('QuickSAFER'));}}),
+    big('保存したファイルを開く','.json ファイル',{onclick:()=>{m.close();openFile();}}),
+    big('Excel 入力シートから作成','報告書から書き写した Excel を読み込む',{onclick:()=>{m.close();importInputSheet();}}));
+  if(d)grid.append(big('下書きを復元',`${fmtDate(d.savedAt)}${d.caseNo?' ／ '+d.caseNo:''}`,{onclick:()=>{m.close();restoreDraft();}}));
+  body.append(grid);
   if(recent.length){body.append(h('h4',{style:'margin:14px 0 4px'},'最近のファイル'),h('ul',{class:'recent'},...recent.map(r=>h('li',{onclick:()=>{m.close();openRecent(r);}},'📄 '+r.name))));}
+  if(typeof SAMPLES!=='undefined'&&SAMPLES.length){
+    const tr=h('div',{class:'start-try'},h('h4',{},'はじめての方は、練習事例で画面の動きを確かめられます'));
+    SAMPLES.forEach((sp,i)=>tr.append(h('button',{onclick:()=>{m.close();openSample(i);}},`練習事例 ${i+1}：${sp.title}`)));
+    tr.append(h('p',{class:'note',style:'margin:4px 0 0'},'架空の事例です。中身の入った状態で開くので、各手順のタブを順に見てください。'));
+    body.append(tr);
+  }
   body.append(h('p',{class:'note',style:'margin-top:12px'},'このアプリはインターネットに接続せず、データはこの端末内（保存したファイルとブラウザの下書き）にのみ置かれます。'));
   const m=openModal({title:'ImSAFER 分析支援',body,closable:true});
 }
+async function openSample(i){
+  flushEdits();
+  if(ui.dirty&&!(await confirmDlg('未保存の変更があります。破棄して練習事例を開きますか？',{okLabel:'破棄して開く',danger:true})))return;
+  const sp=SAMPLES[i];if(!sp)return;
+  loadCase(migrate(JSON.parse(JSON.stringify(sp.case))),{name:null});ui.dirty=false;renderShell();
+}
+
+/* ========== 練習事例（架空） ========== */
+const SAMPLES=[{"title":"インスリン過量投与（ImSAFER の例）","case":{"id":"case-test-001","mode":"ImSAFER","caseNo":"TEST-001","occurredDate":"2026-09-10","analysisDate":"2026-09-17","department":"内科病棟（テスト事例）","level":"3a","category":"薬剤","summary":"糖尿病で入院中の患者A（80歳代）に対し、当日朝に医師が超速効型インスリンを6単位→3単位へ減量したが、看護師は5時に印刷した紙の指示一覧表をもとに6単位を準備・投与した。朝食摂取量は3割で、10:30に低血糖（血糖42）による意識レベル低下を認め、ブドウ糖静注で回復した。\n※本事例はアプリ動作確認用の架空の事例です。","members":"医療安全管理者、内科病棟師長、看護師、薬剤師、医師","createdAt":"2026-09-17T12:38:49","updatedAt":"2026-09-17T12:38:49","persons":[{"id":"p001","role":"患者","mark":"A","note":"","name":"","width":190},{"id":"p002","role":"看護師","mark":"A","note":"日勤","name":"","width":190},{"id":"p003","role":"看護師","mark":"B","note":"夜勤","name":"","width":190},{"id":"p004","role":"医師","mark":"A","note":"","name":"","width":190},{"id":"p005","role":"情報・書類","mark":"","note":"","name":"電子カルテ／指示一覧表","width":190}],"rows":[{"id":"r006","time":"前日 18:30"},{"id":"r008","time":"5:00"},{"id":"r010","time":"6:00"},{"id":"r012","time":"7:20"},{"id":"r015","time":"7:25"},{"id":"r017","time":"7:30"},{"id":"r019","time":"7:45"},{"id":"r023","time":"7:50"},{"id":"r025","time":"8:00"},{"id":"r027","time":"8:10"},{"id":"r029","time":"10:30"},{"id":"r031","time":"10:35"},{"id":"r033","time":"10:40"},{"id":"r035","time":"11:00"}],"events":[{"id":"e007","rowId":"r006","personId":"p001","text":"夕食の摂取量が3割だった（数日前から食欲低下）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e009","rowId":"r008","personId":"p003","text":"本日分のインスリン指示一覧表（紙）を電子カルテから印刷し、処置台に置いた","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e011","rowId":"r010","personId":"p003","text":"患者Aの血糖を測定した（98 mg/dL）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e013","rowId":"r012","personId":"p004","text":"血糖値と摂取量を見て、朝食前の超速効型インスリンを6単位→3単位に変更し、電子カルテの指示簿に入力した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e014","rowId":"r012","personId":"p005","text":"指示簿に「朝食前 3単位（7:20変更）」が表示された","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e016","rowId":"r015","personId":"p004","text":"指示変更を病棟看護師に連絡せず、外来診療のため病棟を離れた","certainty":"事実","source":"ヒアリング","problemNo":1,"isFinal":false},{"id":"e018","rowId":"r017","personId":"p002","text":"日勤の情報収集で、処置台の紙の指示一覧表を確認した（患者A：朝食前 6単位と記載）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e020","rowId":"r019","personId":"p002","text":"紙の一覧表をもとに患者Aのインスリン6単位を準備した","certainty":"事実","source":"報告書","problemNo":2,"isFinal":false},{"id":"e021","rowId":"r019","personId":"p002","text":"準備時に電子カルテの指示簿は開かなかった","certainty":"事実","source":"ヒアリング","problemNo":null,"isFinal":false},{"id":"e022","rowId":"r019","personId":"p005","text":"紙の一覧表には印刷時刻の記載がなかった","certainty":"事実","source":"ヒアリング","problemNo":null,"isFinal":false},{"id":"e024","rowId":"r023","personId":"p002","text":"患者Aにインスリン6単位を皮下注射した","certainty":"事実","source":"報告書","problemNo":3,"isFinal":false},{"id":"e026","rowId":"r025","personId":"p001","text":"朝食を3割摂取した","certainty":"事実","source":"報告書","problemNo":4,"isFinal":false},{"id":"e028","rowId":"r027","personId":"p002","text":"摂取量3割を看護記録に入力した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e030","rowId":"r029","personId":"p001","text":"冷汗・傾眠がみられ、呼びかけへの反応が鈍くなった（低血糖）","certainty":"事実","source":"報告書","problemNo":5,"isFinal":true},{"id":"e032","rowId":"r031","personId":"p002","text":"血糖を測定（42 mg/dL）し、医師Aに電話で報告した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e034","rowId":"r033","personId":"p004","text":"50%ブドウ糖20mLの静注を指示し、看護師Aが実施した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e036","rowId":"r035","personId":"p001","text":"意識清明に回復した（血糖 130 mg/dL）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false}],"factors":[{"id":"f037","parentId":null,"type":"state","text":"低血糖（血糖42 mg/dL）で意識レベルが低下した","pmshell":null,"actionable":false,"otherActor":false,"eventId":"e030","personId":"p001"},{"id":"f038","parentId":"f037","type":"action","text":"看護師Aが患者Aにインスリン6単位を皮下注射した","pmshell":null,"actionable":false,"otherActor":false,"eventId":"e024","personId":"p002"},{"id":"f039","parentId":"f038","type":"cushion","text":"看護師Aが正しいと判断した","pmshell":null,"actionable":false,"otherActor":false,"eventId":null,"personId":"p002"},{"id":"f040","parentId":"f039","type":"state","text":"紙の指示一覧表に「6単位」と記載されていた","pmshell":"S","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f041","parentId":"f040","type":"state","text":"一覧表は5:00に印刷され、7:20の指示変更が反映されていなかった","pmshell":"S","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f042","parentId":"f040","type":"state","text":"印刷後に指示が変更された場合の扱いが決まっていなかった","pmshell":"m","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f043","parentId":"f039","type":"state","text":"投与前に電子カルテの指示簿を確認していなかった","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f044","parentId":"f043","type":"state","text":"病棟では紙の一覧表で準備するのが慣習になっていた","pmshell":"E","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f045","parentId":"f043","type":"state","text":"指示変更があったことを知らなかった","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f046","parentId":"f045","type":"action","text":"医師Aが指示変更後に病棟へ連絡しなかった","pmshell":"L2","actionable":false,"otherActor":true,"eventId":"e016","personId":"p004"},{"id":"f047","parentId":"f046","type":"cushion","text":"医師Aが正しいと判断した","pmshell":null,"actionable":false,"otherActor":false,"eventId":null,"personId":"p004"},{"id":"f048","parentId":"f047","type":"state","text":"電子カルテに入力すれば看護師に伝わると考えていた","pmshell":"L2","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f049","parentId":"f047","type":"state","text":"指示変更時に医師が病棟へ連絡するルールが明文化されていなかった","pmshell":"m","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f050","parentId":"f047","type":"state","text":"外来診療の開始時刻が迫っていた","pmshell":"E","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f051","parentId":"f039","type":"state","text":"朝の忙しい時間帯で複数患者のインスリンを同時に準備していた","pmshell":"E","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f052","parentId":"f037","type":"state","text":"患者Aの朝食摂取量が3割だった","pmshell":"P","actionable":false,"otherActor":false,"eventId":"e026","personId":"p001"},{"id":"f053","parentId":"f052","type":"state","text":"食事摂取量に応じてインスリンを減量・確認する基準が病棟になかった","pmshell":"m","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f054","parentId":"f037","type":"state","text":"投与後の観察で低血糖の兆候に気づくのが10:30まで遅れた","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f055","parentId":"f054","type":"state","text":"摂取量が少ない患者の観察強化（血糖再測定など）の基準がなかった","pmshell":"S","actionable":true,"otherActor":false,"eventId":null,"personId":null}],"measures":[{"id":"m056","factorId":"f041","text":"紙のインスリン指示一覧表の運用を廃止し、電子カルテの指示簿画面から直接準備する","guide":1,"eval":{"effect":"◎","feas":"○","cost":"○","side":"○"},"decision":"採用","note":"端末台数の確認が必要","owner":"看護部・情報管理室","due":"2026-11-30","method":"①病棟の端末配置を確認 ②手順書を改訂 ③2週間の試行 ④本運用","done":"","status":"実施中","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m057","factorId":"f041","text":"一覧表を継続する場合は印刷時刻を記載し、「印刷後の変更は指示簿で確認」と明記する","guide":9,"eval":{"effect":"△","feas":"◎","cost":"◎","side":"○"},"decision":"保留","note":"廃止までの暫定策","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m058","factorId":"f042","text":"印刷後に指示変更があった場合、医師が一覧表を修正し押印する運用にする","guide":9,"eval":{"effect":"△","feas":"△","cost":"◎","side":"△"},"decision":"不採用","note":"紙運用の温存になるため不採用","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m059","factorId":"f044","text":"インスリン準備時のダブルチェックで、電子カルテの指示簿画面と薬剤・単位を照合する手順にする","guide":10,"eval":{"effect":"○","feas":"◎","cost":"◎","side":"○"},"decision":"採用","note":"","owner":"内科病棟 師長・RM","due":"2026-10-15","method":"チェックリストの項目を改訂し、朝のカンファレンスで周知。2週間後に実施状況を確認","done":"2026-10-10","status":"完了","reviewDate":"2026-11-10","fixation":"○","effectResult":"○","newIssues":"端末が1台のため朝に順番待ちが発生している","next":"端末増設まで、準備の時間帯をずらす運用を追加"},{"id":"m060","factorId":"f049","text":"医師が指示変更を入力すると病棟の端末に未確認の通知が表示され、看護師が確認するまで消えない機能を有効化する","guide":10,"eval":{"effect":"◎","feas":"○","cost":"○","side":"○"},"decision":"採用","note":"","owner":"情報管理室・医療安全管理室","due":"2026-12-20","method":"ベンダーに設定変更を依頼→テスト病棟で試行→全病棟展開","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m061","factorId":"f049","text":"指示変更時は医師が病棟リーダーに電話連絡するルールを定める","guide":7,"eval":{"effect":"○","feas":"△","cost":"◎","side":"△"},"decision":"保留","note":"医局の合意が必要。通知機能の稼働後に再検討","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m062","factorId":"f053","text":"食事摂取量が5割未満の患者には、インスリン投与前に医師へ確認する基準を設ける","guide":7,"eval":{"effect":"◎","feas":"○","cost":"◎","side":"○"},"decision":"採用","note":"","owner":"糖尿病チーム・内科病棟","due":"2026-10-31","method":"糖尿病チームで基準を作成し、病棟マニュアルに追加","done":"2026-10-28","status":"完了","reviewDate":"2026-11-28","fixation":"◎","effectResult":"◎","newIssues":"","next":"継続"},{"id":"m063","factorId":"f055","text":"摂取量5割未満の患者は投与2時間後に血糖を再測定し、低血糖時の対応フローを掲示する","guide":11,"eval":{"effect":"○","feas":"◎","cost":"◎","side":"◎"},"decision":"採用","note":"","owner":"内科病棟 RM","due":"2026-10-31","method":"観察基準を看護手順に追加。低血糖対応フローをナースステーションに掲示","done":"2026-10-20","status":"完了","reviewDate":"2026-11-28","fixation":"○","effectResult":"○","newIssues":"","next":""},{"id":"m064","factorId":null,"text":"インスリン投与前の指示確認を徹底するよう朝礼で注意喚起する","guide":8,"eval":{"effect":"△","feas":"◎","cost":"◎","side":"○"},"decision":"不採用","note":"単独では効果が続かないため、上記の仕組みの変更を優先","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""}],"quick":{"actor":null,"action":"","pe":[]}}},{"title":"離床センサー使用中の転倒（QuickSAFER の例）","case":{"id":"case-test-q01","mode":"QuickSAFER","caseNo":"TEST-Q01","occurredDate":"2026-09-12","analysisDate":"2026-09-17","department":"3階西病棟（テスト事例）","level":"2","category":"療養上の世話","summary":"夜間、排泄介助のため離床センサーの電源を切った後、他患者のナースコール対応で電源を戻さずに退室。30分後に患者Aが一人で歩き出し病室内で転倒した（尻もち、外傷なし）。\n※本事例はアプリ動作確認用の架空の事例です。","members":"病棟リスクマネージャー、看護師","createdAt":"2026-09-17T12:38:49","updatedAt":"2026-09-17T12:38:49","persons":[{"id":"p501","role":"患者","mark":"A","note":"","name":"","width":190},{"id":"p502","role":"看護師","mark":"A","note":"1年目","name":"","width":190},{"id":"p503","role":"医師","mark":"A","note":"","name":"","width":190},{"id":"p504","role":"機器・モノ","mark":"","note":"","name":"離床センサー","width":190}],"rows":[{"id":"r505","time":"21:00"},{"id":"r507","time":"21:10"},{"id":"r509","time":"21:10"},{"id":"r511","time":"21:40"},{"id":"r513","time":"21:42"},{"id":"r515","time":"22:00"}],"events":[{"id":"e506","rowId":"r505","personId":"p502","text":"患者Aの排泄介助のため、離床センサーの電源を切ってポータブルトイレへ誘導した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e508","rowId":"r507","personId":"p502","text":"他患者のナースコールが鳴り、患者Aをベッドに戻して病室を退室した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e510","rowId":"r509","personId":"p504","text":"電源が切れたままだった","certainty":"事実","source":"ヒアリング","problemNo":null,"isFinal":false},{"id":"e512","rowId":"r511","personId":"p501","text":"一人でトイレへ行こうとして病室内で転倒した（尻もち、外傷なし）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e514","rowId":"r513","personId":"p502","text":"物音に気づいて訪室し、転倒を発見。医師Aに報告した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e516","rowId":"r515","personId":"p503","text":"診察し、経過観察の指示を出した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false}],"factors":[{"id":"f517","parentId":null,"type":"action","text":"患者Aの病室を退室した","pmshell":null,"actionable":false,"otherActor":false,"eventId":null,"personId":"p502"},{"id":"f518","parentId":"f517","type":"cushion","text":"看護師Aが正しいと判断した","pmshell":null,"actionable":false,"otherActor":false,"eventId":null,"personId":"p502"},{"id":"f519","parentId":"f518","type":"state","text":"ナースコールに早く対応することを優先すべきと考えた","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f520","parentId":"f518","type":"state","text":"離床センサーの電源を切ったことを覚えていなかった","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f521","parentId":"f520","type":"state","text":"電源スイッチがベッド頭側の見えにくい位置にあり、退室時に目に入らない","pmshell":"H","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f522","parentId":"f520","type":"state","text":"「切る」場面（介助時）と「戻す」場面（退室時）が分かれており、戻し忘れが起きやすい","pmshell":"S","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f523","parentId":"f518","type":"state","text":"夜勤3人体制で受け持ちが12名だった","pmshell":"m","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f524","parentId":"f518","type":"state","text":"消灯後で病室が暗く、センサーの表示ランプが見えにくかった","pmshell":"E","actionable":false,"otherActor":false,"eventId":null,"personId":null}],"measures":[{"id":"m525","factorId":"f522","text":"離床センサーを「電源OFF」ではなく「一時停止（一定時間で自動復帰）」で使う設定に変更する","guide":2,"eval":{"effect":"◎","feas":"○","cost":"◎","side":"○"},"decision":"採用","note":"","owner":"病棟RM・臨床工学技士","due":"2026-10-15","method":"CEに設定変更を依頼し、全台を確認。使い方をスタッフに説明","done":"","status":"実施中","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m526","factorId":"f521","text":"センサーがOFF／一時停止のときにナースステーションのモニターに表示されるようにする","guide":10,"eval":{"effect":"○","feas":"○","cost":"○","side":"◎"},"decision":"採用","note":"","owner":"病棟師長","due":"2026-11-30","method":"メーカーに機能を確認し見積を取得","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m527","factorId":"f520","text":"退室時に「センサー戻した？」の声かけを徹底する","guide":9,"eval":{"effect":"△","feas":"◎","cost":"◎","side":"○"},"decision":"保留","note":"設定変更が済むまでの暫定策","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""}],"quick":{"actor":"p502","action":"患者Aの病室を退室した","pe":[{"id":"pe1","side":"E","time":"21:00","cat":"","text":"患者A（夜間せん妄あり、転倒歴あり）","unseen":false},{"id":"pe2","side":"E","time":"21:00","cat":"","text":"離床センサーの電源スイッチ（ベッド頭側）","unseen":false},{"id":"pe3","side":"E","time":"21:10","cat":"","text":"他患者のナースコールが鳴った","unseen":false},{"id":"pe4","side":"E","time":"21:10","cat":"","text":"消灯後で病室が暗い","unseen":false},{"id":"pe5","side":"E","time":"21:10","cat":"","text":"離床センサーの電源が切れたままの状態","unseen":true},{"id":"pe6","side":"P","time":"","cat":"経験・勤務状況","text":"看護師経験1年目、夜勤3人体制で受け持ち12名","unseen":false},{"id":"pe7","side":"P","time":"","cat":"持っていた情報","text":"患者Aは転倒リスクが高く、離床センサーを使用中と知っていた","unseen":false},{"id":"pe8","side":"P","time":"","cat":"持っていなかった情報","text":"センサーの電源が切れたままであることを認識していなかった","unseen":false},{"id":"pe9","side":"P","time":"","cat":"思い・意図","text":"ナースコールに早く対応したい","unseen":false},{"id":"pe10","side":"P","time":"","cat":"過去の行動・記憶","text":"21:00にセンサーの電源を切った","unseen":false}]}}}];
 
 /* ========== init ========== */
 document.addEventListener('keydown',e=>{
@@ -1467,12 +1560,16 @@ $('#btnSave').addEventListener('click',()=>saveFile(false));
 $('#btnSaveAs').addEventListener('click',()=>saveFile(true));
 $('#btnUndo').addEventListener('click',undo);
 $('#btnRedo').addEventListener('click',redo);
-$('#btnBig').addEventListener('click',()=>{flushEdits();document.body.classList.toggle('big');render();});
+$('#btnBig').addEventListener('click',()=>{flushEdits();document.body.classList.toggle('big');try{localStorage.setItem('imsafer.big',document.body.classList.contains('big')?'1':'0');}catch(e){}render();});
+try{if(localStorage.getItem('imsafer.big')==='1')document.body.classList.add('big');}catch(e){}
+$('#btnFile').addEventListener('click',e=>{e.stopPropagation();const l=$('#fileMenuList');const open=l.hidden;closeMenus();l.hidden=!open;});
+for(const id of ['btnNew','btnOpen','btnSaveAs','btnSample0','btnSample1'])$('#'+id).addEventListener('click',()=>{$('#fileMenuList').hidden=true;});
+$('#btnSample0').addEventListener('click',()=>openSample(0));
+$('#btnSample1').addEventListener('click',()=>openSample(1));
 $('#btnHelp').addEventListener('click',showHelp);
-for(const id of ['btnNew','btnOpen','btnSave','btnSaveAs','btnUndo','btnRedo','btnBig','btnHelp'])$('#'+id).addEventListener('mousedown',e=>e.preventDefault());
+for(const id of ['btnFile','btnNew','btnOpen','btnSave','btnSaveAs','btnUndo','btnRedo','btnBig','btnHelp','btnSample0','btnSample1'])$('#'+id).addEventListener('mousedown',e=>e.preventDefault());
 
 /* ================= スマホ用のふるまい ================= */
-const PHONE_SAMPLES=[{"title":"インスリン過量投与（ImSAFER）","case":{"id":"case-test-001","mode":"ImSAFER","caseNo":"TEST-001","occurredDate":"2026-09-10","analysisDate":"2026-09-17","department":"内科病棟（テスト事例）","level":"3a","category":"薬剤","summary":"糖尿病で入院中の患者A（80歳代）に対し、当日朝に医師が超速効型インスリンを6単位→3単位へ減量したが、看護師は5時に印刷した紙の指示一覧表をもとに6単位を準備・投与した。朝食摂取量は3割で、10:30に低血糖（血糖42）による意識レベル低下を認め、ブドウ糖静注で回復した。\n※本事例はアプリ動作確認用の架空の事例です。","members":"医療安全管理者、内科病棟師長、看護師、薬剤師、医師","createdAt":"2026-09-17T12:38:49","updatedAt":"2026-09-17T12:38:49","persons":[{"id":"p001","role":"患者","mark":"A","note":"","name":"","width":190},{"id":"p002","role":"看護師","mark":"A","note":"日勤","name":"","width":190},{"id":"p003","role":"看護師","mark":"B","note":"夜勤","name":"","width":190},{"id":"p004","role":"医師","mark":"A","note":"","name":"","width":190},{"id":"p005","role":"情報・書類","mark":"","note":"","name":"電子カルテ／指示一覧表","width":190}],"rows":[{"id":"r006","time":"前日 18:30"},{"id":"r008","time":"5:00"},{"id":"r010","time":"6:00"},{"id":"r012","time":"7:20"},{"id":"r015","time":"7:25"},{"id":"r017","time":"7:30"},{"id":"r019","time":"7:45"},{"id":"r023","time":"7:50"},{"id":"r025","time":"8:00"},{"id":"r027","time":"8:10"},{"id":"r029","time":"10:30"},{"id":"r031","time":"10:35"},{"id":"r033","time":"10:40"},{"id":"r035","time":"11:00"}],"events":[{"id":"e007","rowId":"r006","personId":"p001","text":"夕食の摂取量が3割だった（数日前から食欲低下）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e009","rowId":"r008","personId":"p003","text":"本日分のインスリン指示一覧表（紙）を電子カルテから印刷し、処置台に置いた","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e011","rowId":"r010","personId":"p003","text":"患者Aの血糖を測定した（98 mg/dL）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e013","rowId":"r012","personId":"p004","text":"血糖値と摂取量を見て、朝食前の超速効型インスリンを6単位→3単位に変更し、電子カルテの指示簿に入力した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e014","rowId":"r012","personId":"p005","text":"指示簿に「朝食前 3単位（7:20変更）」が表示された","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e016","rowId":"r015","personId":"p004","text":"指示変更を病棟看護師に連絡せず、外来診療のため病棟を離れた","certainty":"事実","source":"ヒアリング","problemNo":1,"isFinal":false},{"id":"e018","rowId":"r017","personId":"p002","text":"日勤の情報収集で、処置台の紙の指示一覧表を確認した（患者A：朝食前 6単位と記載）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e020","rowId":"r019","personId":"p002","text":"紙の一覧表をもとに患者Aのインスリン6単位を準備した","certainty":"事実","source":"報告書","problemNo":2,"isFinal":false},{"id":"e021","rowId":"r019","personId":"p002","text":"準備時に電子カルテの指示簿は開かなかった","certainty":"事実","source":"ヒアリング","problemNo":null,"isFinal":false},{"id":"e022","rowId":"r019","personId":"p005","text":"紙の一覧表には印刷時刻の記載がなかった","certainty":"事実","source":"ヒアリング","problemNo":null,"isFinal":false},{"id":"e024","rowId":"r023","personId":"p002","text":"患者Aにインスリン6単位を皮下注射した","certainty":"事実","source":"報告書","problemNo":3,"isFinal":false},{"id":"e026","rowId":"r025","personId":"p001","text":"朝食を3割摂取した","certainty":"事実","source":"報告書","problemNo":4,"isFinal":false},{"id":"e028","rowId":"r027","personId":"p002","text":"摂取量3割を看護記録に入力した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e030","rowId":"r029","personId":"p001","text":"冷汗・傾眠がみられ、呼びかけへの反応が鈍くなった（低血糖）","certainty":"事実","source":"報告書","problemNo":5,"isFinal":true},{"id":"e032","rowId":"r031","personId":"p002","text":"血糖を測定（42 mg/dL）し、医師Aに電話で報告した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e034","rowId":"r033","personId":"p004","text":"50%ブドウ糖20mLの静注を指示し、看護師Aが実施した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e036","rowId":"r035","personId":"p001","text":"意識清明に回復した（血糖 130 mg/dL）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false}],"factors":[{"id":"f037","parentId":null,"type":"state","text":"低血糖（血糖42 mg/dL）で意識レベルが低下した","pmshell":null,"actionable":false,"otherActor":false,"eventId":"e030","personId":"p001"},{"id":"f038","parentId":"f037","type":"action","text":"看護師Aが患者Aにインスリン6単位を皮下注射した","pmshell":null,"actionable":false,"otherActor":false,"eventId":"e024","personId":"p002"},{"id":"f039","parentId":"f038","type":"cushion","text":"看護師Aが正しいと判断した","pmshell":null,"actionable":false,"otherActor":false,"eventId":null,"personId":"p002"},{"id":"f040","parentId":"f039","type":"state","text":"紙の指示一覧表に「6単位」と記載されていた","pmshell":"S","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f041","parentId":"f040","type":"state","text":"一覧表は5:00に印刷され、7:20の指示変更が反映されていなかった","pmshell":"S","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f042","parentId":"f040","type":"state","text":"印刷後に指示が変更された場合の扱いが決まっていなかった","pmshell":"m","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f043","parentId":"f039","type":"state","text":"投与前に電子カルテの指示簿を確認していなかった","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f044","parentId":"f043","type":"state","text":"病棟では紙の一覧表で準備するのが慣習になっていた","pmshell":"E","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f045","parentId":"f043","type":"state","text":"指示変更があったことを知らなかった","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f046","parentId":"f045","type":"action","text":"医師Aが指示変更後に病棟へ連絡しなかった","pmshell":"L2","actionable":false,"otherActor":true,"eventId":"e016","personId":"p004"},{"id":"f047","parentId":"f046","type":"cushion","text":"医師Aが正しいと判断した","pmshell":null,"actionable":false,"otherActor":false,"eventId":null,"personId":"p004"},{"id":"f048","parentId":"f047","type":"state","text":"電子カルテに入力すれば看護師に伝わると考えていた","pmshell":"L2","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f049","parentId":"f047","type":"state","text":"指示変更時に医師が病棟へ連絡するルールが明文化されていなかった","pmshell":"m","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f050","parentId":"f047","type":"state","text":"外来診療の開始時刻が迫っていた","pmshell":"E","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f051","parentId":"f039","type":"state","text":"朝の忙しい時間帯で複数患者のインスリンを同時に準備していた","pmshell":"E","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f052","parentId":"f037","type":"state","text":"患者Aの朝食摂取量が3割だった","pmshell":"P","actionable":false,"otherActor":false,"eventId":"e026","personId":"p001"},{"id":"f053","parentId":"f052","type":"state","text":"食事摂取量に応じてインスリンを減量・確認する基準が病棟になかった","pmshell":"m","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f054","parentId":"f037","type":"state","text":"投与後の観察で低血糖の兆候に気づくのが10:30まで遅れた","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f055","parentId":"f054","type":"state","text":"摂取量が少ない患者の観察強化（血糖再測定など）の基準がなかった","pmshell":"S","actionable":true,"otherActor":false,"eventId":null,"personId":null}],"measures":[{"id":"m056","factorId":"f041","text":"紙のインスリン指示一覧表の運用を廃止し、電子カルテの指示簿画面から直接準備する","guide":1,"eval":{"effect":"◎","feas":"○","cost":"○","side":"○"},"decision":"採用","note":"端末台数の確認が必要","owner":"看護部・情報管理室","due":"2026-11-30","method":"①病棟の端末配置を確認 ②手順書を改訂 ③2週間の試行 ④本運用","done":"","status":"実施中","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m057","factorId":"f041","text":"一覧表を継続する場合は印刷時刻を記載し、「印刷後の変更は指示簿で確認」と明記する","guide":9,"eval":{"effect":"△","feas":"◎","cost":"◎","side":"○"},"decision":"保留","note":"廃止までの暫定策","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m058","factorId":"f042","text":"印刷後に指示変更があった場合、医師が一覧表を修正し押印する運用にする","guide":9,"eval":{"effect":"△","feas":"△","cost":"◎","side":"△"},"decision":"不採用","note":"紙運用の温存になるため不採用","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m059","factorId":"f044","text":"インスリン準備時のダブルチェックで、電子カルテの指示簿画面と薬剤・単位を照合する手順にする","guide":10,"eval":{"effect":"○","feas":"◎","cost":"◎","side":"○"},"decision":"採用","note":"","owner":"内科病棟 師長・RM","due":"2026-10-15","method":"チェックリストの項目を改訂し、朝のカンファレンスで周知。2週間後に実施状況を確認","done":"2026-10-10","status":"完了","reviewDate":"2026-11-10","fixation":"○","effectResult":"○","newIssues":"端末が1台のため朝に順番待ちが発生している","next":"端末増設まで、準備の時間帯をずらす運用を追加"},{"id":"m060","factorId":"f049","text":"医師が指示変更を入力すると病棟の端末に未確認の通知が表示され、看護師が確認するまで消えない機能を有効化する","guide":10,"eval":{"effect":"◎","feas":"○","cost":"○","side":"○"},"decision":"採用","note":"","owner":"情報管理室・医療安全管理室","due":"2026-12-20","method":"ベンダーに設定変更を依頼→テスト病棟で試行→全病棟展開","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m061","factorId":"f049","text":"指示変更時は医師が病棟リーダーに電話連絡するルールを定める","guide":7,"eval":{"effect":"○","feas":"△","cost":"◎","side":"△"},"decision":"保留","note":"医局の合意が必要。通知機能の稼働後に再検討","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m062","factorId":"f053","text":"食事摂取量が5割未満の患者には、インスリン投与前に医師へ確認する基準を設ける","guide":7,"eval":{"effect":"◎","feas":"○","cost":"◎","side":"○"},"decision":"採用","note":"","owner":"糖尿病チーム・内科病棟","due":"2026-10-31","method":"糖尿病チームで基準を作成し、病棟マニュアルに追加","done":"2026-10-28","status":"完了","reviewDate":"2026-11-28","fixation":"◎","effectResult":"◎","newIssues":"","next":"継続"},{"id":"m063","factorId":"f055","text":"摂取量5割未満の患者は投与2時間後に血糖を再測定し、低血糖時の対応フローを掲示する","guide":11,"eval":{"effect":"○","feas":"◎","cost":"◎","side":"◎"},"decision":"採用","note":"","owner":"内科病棟 RM","due":"2026-10-31","method":"観察基準を看護手順に追加。低血糖対応フローをナースステーションに掲示","done":"2026-10-20","status":"完了","reviewDate":"2026-11-28","fixation":"○","effectResult":"○","newIssues":"","next":""},{"id":"m064","factorId":null,"text":"インスリン投与前の指示確認を徹底するよう朝礼で注意喚起する","guide":8,"eval":{"effect":"△","feas":"◎","cost":"◎","side":"○"},"decision":"不採用","note":"単独では効果が続かないため、上記の仕組みの変更を優先","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""}],"quick":{"actor":null,"action":"","pe":[]}}},{"title":"離床センサー使用中の転倒（QuickSAFER）","case":{"id":"case-test-q01","mode":"QuickSAFER","caseNo":"TEST-Q01","occurredDate":"2026-09-12","analysisDate":"2026-09-17","department":"3階西病棟（テスト事例）","level":"2","category":"療養上の世話","summary":"夜間、排泄介助のため離床センサーの電源を切った後、他患者のナースコール対応で電源を戻さずに退室。30分後に患者Aが一人で歩き出し病室内で転倒した（尻もち、外傷なし）。\n※本事例はアプリ動作確認用の架空の事例です。","members":"病棟リスクマネージャー、看護師","createdAt":"2026-09-17T12:38:49","updatedAt":"2026-09-17T12:38:49","persons":[{"id":"p501","role":"患者","mark":"A","note":"","name":"","width":190},{"id":"p502","role":"看護師","mark":"A","note":"1年目","name":"","width":190},{"id":"p503","role":"医師","mark":"A","note":"","name":"","width":190},{"id":"p504","role":"機器・モノ","mark":"","note":"","name":"離床センサー","width":190}],"rows":[{"id":"r505","time":"21:00"},{"id":"r507","time":"21:10"},{"id":"r509","time":"21:10"},{"id":"r511","time":"21:40"},{"id":"r513","time":"21:42"},{"id":"r515","time":"22:00"}],"events":[{"id":"e506","rowId":"r505","personId":"p502","text":"患者Aの排泄介助のため、離床センサーの電源を切ってポータブルトイレへ誘導した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e508","rowId":"r507","personId":"p502","text":"他患者のナースコールが鳴り、患者Aをベッドに戻して病室を退室した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e510","rowId":"r509","personId":"p504","text":"電源が切れたままだった","certainty":"事実","source":"ヒアリング","problemNo":null,"isFinal":false},{"id":"e512","rowId":"r511","personId":"p501","text":"一人でトイレへ行こうとして病室内で転倒した（尻もち、外傷なし）","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e514","rowId":"r513","personId":"p502","text":"物音に気づいて訪室し、転倒を発見。医師Aに報告した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false},{"id":"e516","rowId":"r515","personId":"p503","text":"診察し、経過観察の指示を出した","certainty":"事実","source":"報告書","problemNo":null,"isFinal":false}],"factors":[{"id":"f517","parentId":null,"type":"action","text":"患者Aの病室を退室した","pmshell":null,"actionable":false,"otherActor":false,"eventId":null,"personId":"p502"},{"id":"f518","parentId":"f517","type":"cushion","text":"看護師Aが正しいと判断した","pmshell":null,"actionable":false,"otherActor":false,"eventId":null,"personId":"p502"},{"id":"f519","parentId":"f518","type":"state","text":"ナースコールに早く対応することを優先すべきと考えた","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f520","parentId":"f518","type":"state","text":"離床センサーの電源を切ったことを覚えていなかった","pmshell":"L1","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f521","parentId":"f520","type":"state","text":"電源スイッチがベッド頭側の見えにくい位置にあり、退室時に目に入らない","pmshell":"H","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f522","parentId":"f520","type":"state","text":"「切る」場面（介助時）と「戻す」場面（退室時）が分かれており、戻し忘れが起きやすい","pmshell":"S","actionable":true,"otherActor":false,"eventId":null,"personId":null},{"id":"f523","parentId":"f518","type":"state","text":"夜勤3人体制で受け持ちが12名だった","pmshell":"m","actionable":false,"otherActor":false,"eventId":null,"personId":null},{"id":"f524","parentId":"f518","type":"state","text":"消灯後で病室が暗く、センサーの表示ランプが見えにくかった","pmshell":"E","actionable":false,"otherActor":false,"eventId":null,"personId":null}],"measures":[{"id":"m525","factorId":"f522","text":"離床センサーを「電源OFF」ではなく「一時停止（一定時間で自動復帰）」で使う設定に変更する","guide":2,"eval":{"effect":"◎","feas":"○","cost":"◎","side":"○"},"decision":"採用","note":"","owner":"病棟RM・臨床工学技士","due":"2026-10-15","method":"CEに設定変更を依頼し、全台を確認。使い方をスタッフに説明","done":"","status":"実施中","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m526","factorId":"f521","text":"センサーがOFF／一時停止のときにナースステーションのモニターに表示されるようにする","guide":10,"eval":{"effect":"○","feas":"○","cost":"○","side":"◎"},"decision":"採用","note":"","owner":"病棟師長","due":"2026-11-30","method":"メーカーに機能を確認し見積を取得","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""},{"id":"m527","factorId":"f520","text":"退室時に「センサー戻した？」の声かけを徹底する","guide":9,"eval":{"effect":"△","feas":"◎","cost":"◎","side":"○"},"decision":"保留","note":"設定変更が済むまでの暫定策","owner":"","due":"","method":"","done":"","status":"未着手","reviewDate":"","fixation":"","effectResult":"","newIssues":"","next":""}],"quick":{"actor":"p502","action":"患者Aの病室を退室した","pe":[{"id":"pe1","side":"E","time":"21:00","cat":"","text":"患者A（夜間せん妄あり、転倒歴あり）","unseen":false},{"id":"pe2","side":"E","time":"21:00","cat":"","text":"離床センサーの電源スイッチ（ベッド頭側）","unseen":false},{"id":"pe3","side":"E","time":"21:10","cat":"","text":"他患者のナースコールが鳴った","unseen":false},{"id":"pe4","side":"E","time":"21:10","cat":"","text":"消灯後で病室が暗い","unseen":false},{"id":"pe5","side":"E","time":"21:10","cat":"","text":"離床センサーの電源が切れたままの状態","unseen":true},{"id":"pe6","side":"P","time":"","cat":"経験・勤務状況","text":"看護師経験1年目、夜勤3人体制で受け持ち12名","unseen":false},{"id":"pe7","side":"P","time":"","cat":"持っていた情報","text":"患者Aは転倒リスクが高く、離床センサーを使用中と知っていた","unseen":false},{"id":"pe8","side":"P","time":"","cat":"持っていなかった情報","text":"センサーの電源が切れたままであることを認識していなかった","unseen":false},{"id":"pe9","side":"P","time":"","cat":"思い・意図","text":"ナースコールに早く対応したい","unseen":false},{"id":"pe10","side":"P","time":"","cat":"過去の行動・記憶","text":"21:00にセンサーの電源を切った","unseen":false}]}}}];
 const isPhone=()=>window.matchMedia('(max-width:760px)').matches;
 /* 1) 起動時・画面回転時：スマホでは①を「一覧入力」にする */
 function phoneDefaults(){if(isPhone()&&ui.tlMode!=='list'){ui.tlMode='list';}}
@@ -1543,21 +1640,11 @@ function phoneHints(){
     el.textContent=el.textContent
       .replace('背景ドラッグで移動、ホイールで拡大縮小。','指でなぞって移動、2本指でつまんで拡大縮小。')
       .replace('ノードをクリックで選択、ダブルクリックで編集。Enter＝要因を追加／F2＝編集／Delete＝削除。','要因を1回タップで選択、2回タップで文字を直せます。')
-      .replace('セルをクリックして付箋を追加。Enter＝下の行へ／Tab＝右の列へ／Shift+Enter＝改行／Esc＝取消。付箋はドラッグで移動。','マスをタップで付箋を追加。入力しづらいときは「一覧入力」が便利です。')
+      .replace('空いているマスをクリックで付箋を追加（Enter＝下へ／Tab＝右へ）。付箋はドラッグで移動。','マスをタップで付箋を追加。入力しづらいときは「一覧入力」が便利です。')
       .replace('Enter＝次の出来事へ／Shift+Enter＝改行。時刻の「⏱」で日付・時刻を組み立てられます。','「＋出来事を追加」で増やせます。時刻の時計ボタンで日付・時刻を選べます。');
   }
 }
-/* 5) 最初の画面に「練習事例を開く」を足す */
-const _phoneShowStart=showStart;
-showStart=async function(){
-  await _phoneShowStart.apply(this,arguments);
-  const box=document.querySelector('.modal-back .modal .modal-body');if(!box)return;
-  const close=()=>document.querySelector('.modal-back')?.remove();
-  const wrap=h('div',{style:'margin-top:14px'},h('h4',{style:'margin:0 0 6px'},'練習事例をひらく（架空の事例です）'));
-  PHONE_SAMPLES.forEach((sp,i)=>wrap.append(btn(`練習事例 ${i+1}：${sp.title}`,()=>{close();loadCase(migrate(JSON.parse(JSON.stringify(sp.case))),{name:null});ui.dirty=false;renderShell();},{style:'display:block;width:100%;text-align:left;margin:4px 0'})));
-  wrap.append(h('p',{class:'note',style:'margin:6px 0 0'},'中身の入った事例で、画面の動きをすぐに確かめられます。'));
-  box.append(wrap);
-};
+/* 5) 練習事例は本体の最初の画面と「ファイル ▾」から開けるので、ここでは足さない */
 /* 6) スマホでは保存＝ダウンロードになる旨を一度だけ知らせる */
 if(isPhone()&&!('showSaveFilePicker' in window)){
   const KEY='imsafer.phonehint';
